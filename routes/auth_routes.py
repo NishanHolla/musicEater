@@ -10,11 +10,28 @@ auth_bp = Blueprint("auth", __name__)
 PASSWORD_CHANGE_EXEMPT = {"auth.login", "auth.logout", "auth.change_password"}
 
 
+def safe_next(value):
+    if not value:
+        return None
+    value = value.strip()
+    if value.startswith("/") and not value.startswith("//") and "://" not in value:
+        return value
+    return None
+
+
+def redirect_after_login():
+    nxt = safe_next(session.pop("next_url", None))
+    return redirect(nxt or url_for("download.home"))
+
+
 def login_required(view):
     @wraps(view)
     def wrapped_view(*args, **kwargs):
         if not session.get("user") or not session.get("tenant"):
-            return redirect(url_for("auth.login"))
+            nxt = request.full_path
+            if nxt.endswith("?"):
+                nxt = nxt[:-1]
+            return redirect(url_for("auth.login", next=nxt))
         if session.get("must_change_password") and request.endpoint not in PASSWORD_CHANGE_EXEMPT:
             return redirect(url_for("auth.change_password"))
         return view(*args, **kwargs)
@@ -53,9 +70,10 @@ def login():
             session["user"] = row[0]
             session["tenant"] = row[2]
             session["must_change_password"] = bool(row[3])
+            session["next_url"] = safe_next(request.form.get("next") or request.args.get("next"))
             if session["must_change_password"]:
                 return redirect(url_for("auth.change_password"))
-            return redirect(url_for("download.home"))
+            return redirect_after_login()
 
         error = "Invalid username or password"
 
@@ -109,11 +127,15 @@ def change_password():
                     )
                     conn.commit()
                     session["must_change_password"] = False
-                    return redirect(url_for("download.home"))
+                    return redirect_after_login()
         finally:
             conn.close()
 
-    return render_template("change_password.html", error=error)
+    return render_template(
+        "change_password.html",
+        error=error,
+        forced=bool(session.get("must_change_password")),
+    )
 
 
 @auth_bp.route("/logout")

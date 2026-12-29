@@ -1,43 +1,83 @@
 services:
-  # --- INFRASTRUCTURE: DB & STORAGE ---
   postgres:
     image: postgres:16
     container_name: musiceater-postgres
     hostname: postgres
     ports:
       - "5435:5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: musicEater
-      # Set wal_level to logical to support logical decoding for Debezium
-#      POSTGRES_INITDB_ARGS: "--wal_level=logical"
-    command: ["postgres", "-c", "wal_level=logical"]
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-musicEater}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-musicEater}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     volumes:
       - postgres-data:/var/lib/postgresql/data
+    networks:
+      - musiceater
 
   minio:
     image: minio/minio:latest
     container_name: musiceater-minio
+    command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
-    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     ports:
       - "9100:9000"
       - "9101:9001"
     volumes:
       - minio_data:/data
     networks:
-      - data-tier
+      - musiceater
+
+  app:
+    image: nishanholla/musiceater:latest
+    build: .
+    container_name: musiceater-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-musicEater}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-songs}
+      MINIO_VIDEO_BUCKET: ${MINIO_VIDEO_BUCKET:-videos}
+      DOWNLOAD_DIR: /tmp/temp_downloads
+      FLASK_SECRET_KEY: ${FLASK_SECRET_KEY:-change-this-secret}
+      AUTH_USERNAME: ${AUTH_USERNAME:-admin}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:-admin}
+      AUTH_TENANT: ${AUTH_TENANT:-admin}
+      YOUTUBE_COOKIES_FILE: /data/cookies.txt
+      LOCAL_MEDIA_ROOT: /media
+      HOST_MEDIA_PREFIX: ${LOCAL_MEDIA_DIR:-}
+    volumes:
+      - ./data:/data
+      - ${LOCAL_MEDIA_DIR:-./data}:/media:ro
+    ports:
+      - "8080:5000"
+    networks:
+      - musiceater
+    restart: unless-stopped
 
 networks:
-  data-tier:
+  musiceater:
     driver: bridge
 
 volumes:

@@ -1,5 +1,6 @@
 Flask
-yt-dlp
+yt-dlp[default]
 python-dotenv
 psycopg2-binary
 minio
+gunicorn

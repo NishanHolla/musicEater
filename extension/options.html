@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>musicEater options</title>
+  <style>
+    body {
+      font: 14px/1.4 -apple-system, BlinkMacSystemFont, sans-serif;
+      max-width: 420px;
+      margin: 24px;
+    }
+    label { display: block; margin-bottom: 6px; font-weight: 600; }
+    input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #d2d2d7;
+      font: inherit;
+      box-sizing: border-box;
+    }
+    button {
+      margin-top: 12px;
+      border: 0;
+      background: #007aff;
+      color: #fff;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #saved { margin-left: 8px; color: #34c759; }
+  </style>
+</head>
+<body>
+  <h1>musicEater</h1>
+  <p>Where the extension should send single-video imports.</p>
+  <label for="appUrl">App URL</label>
+  <input id="appUrl" type="url" placeholder="http://localhost:8080">
+  <button id="save" type="button">Save</button>
+  <span id="saved" hidden>Saved</span>
+  <script src="options.js"></script>
+</body>
+</html>

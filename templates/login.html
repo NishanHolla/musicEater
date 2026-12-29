@@ -1,35 +1,33 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <title>Login | musicEater</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://cdn.tailwindcss.com"></script>
+    {% include "_head.html" %}
 </head>
-<body class="bg-zinc-950 text-white min-h-screen flex items-center justify-center px-4">
-    <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-3xl p-8 shadow-2xl">
-        <h1 class="text-3xl font-bold mb-6 text-center">musicEater login</h1>
+<body>
+    <div class="auth-wrap">
+        <div class="auth-card">
+            <img class="auth-logo" src="{{ url_for('static', filename='img/icon.png') }}" alt="musicEater">
+            <h1>musicEater</h1>
+            <p>Sign in to your library</p>
 
-        {% if error %}
-        <div class="mb-4 rounded-xl bg-red-600/20 border border-red-500 px-4 py-3 text-red-100">
-            {{ error }}
+            {% if error %}
+            <div class="alert">{{ error }}</div>
+            {% endif %}
+
+            <form action="/login" method="post">
+                {% if request.args.get("next") %}
+                <input type="hidden" name="next" value="{{ request.args.get('next') }}">
+                {% endif %}
+                <label for="username">Username</label>
+                <input class="field" name="username" id="username" required>
+
+                <label for="password">Password</label>
+                <input class="field" type="password" name="password" id="password" required>
+
+                <button class="primary-btn" type="submit">Continue</button>
+            </form>
         </div>
-        {% endif %}
-
-        <form action="/login" method="post" class="space-y-4">
-            <div>
-                <label for="username" class="block text-sm text-zinc-400 mb-2">Username</label>
-                <input name="username" id="username" required class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3 text-white outline-none" />
-            </div>
-
-            <div>
-                <label for="password" class="block text-sm text-zinc-400 mb-2">Password</label>
-                <input type="password" name="password" id="password" required class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3 text-white outline-none" />
-            </div>
-
-            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 rounded-2xl px-4 py-3 font-semibold">Sign in</button>
-        </form>
-
-        <p class="mt-6 text-sm text-zinc-500 text-center">Only authenticated users can import songs.</p>
     </div>
 </body>
 </html>
