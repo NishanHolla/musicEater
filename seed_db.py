@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS songs (
     s3_url TEXT,
     thumbnail_url TEXT,
     tenant TEXT,
+    file_size BIGINT,
+    media_kind TEXT DEFAULT 'audio',
     created_at TIMESTAMP DEFAULT NOW()
 );
 """
@@ -39,6 +41,54 @@ CREATE TABLE IF NOT EXISTS songs (
 ADD_SONGS_TENANT_SQL = """
 ALTER TABLE songs
 ADD COLUMN IF NOT EXISTS tenant TEXT;
+"""
+
+ADD_SONGS_FILE_SIZE_SQL = """
+ALTER TABLE songs
+ADD COLUMN IF NOT EXISTS file_size BIGINT;
+"""
+
+ADD_SONGS_MEDIA_KIND_SQL = """
+ALTER TABLE songs
+ADD COLUMN IF NOT EXISTS media_kind TEXT DEFAULT 'audio';
+"""
+
+BACKFILL_MEDIA_KIND_SQL = """
+UPDATE songs
+SET media_kind = 'audio'
+WHERE media_kind IS NULL;
+"""
+
+CREATE_PLAYLISTS_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS playlists (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant TEXT NOT NULL,
+    name TEXT NOT NULL,
+    media_kind TEXT NOT NULL DEFAULT 'audio',
+    is_system BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+"""
+
+CREATE_PLAYLIST_ITEMS_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS playlist_items (
+    playlist_id UUID NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,
+    song_id UUID NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+    position INTEGER,
+    created_at TIMESTAMP DEFAULT NOW(),
+    PRIMARY KEY (playlist_id, song_id)
+);
+"""
+
+CREATE_PLAYLISTS_UNIQUE_SQL = """
+CREATE UNIQUE INDEX IF NOT EXISTS playlists_tenant_kind_name_idx
+ON playlists (tenant, media_kind, name);
+"""
+
+ENSURE_ALL_PLAYLIST_SQL = """
+INSERT INTO playlists (tenant, name, media_kind, is_system)
+VALUES (%s, 'All', %s, TRUE)
+ON CONFLICT (tenant, media_kind, name) DO NOTHING;
 """
 
 CREATE_SONGS_TENANT_INDEX_SQL = """
@@ -89,6 +139,14 @@ def seed_database():
                 cursor.execute(ADD_MUST_CHANGE_PASSWORD_SQL)
                 cursor.execute(CREATE_SONGS_TABLE_SQL)
                 cursor.execute(ADD_SONGS_TENANT_SQL)
+                cursor.execute(ADD_SONGS_FILE_SIZE_SQL)
+                cursor.execute(ADD_SONGS_MEDIA_KIND_SQL)
+                cursor.execute(BACKFILL_MEDIA_KIND_SQL)
+                cursor.execute(CREATE_PLAYLISTS_TABLE_SQL)
+                cursor.execute(CREATE_PLAYLIST_ITEMS_TABLE_SQL)
+                cursor.execute(CREATE_PLAYLISTS_UNIQUE_SQL)
+                for kind in ("audio", "video"):
+                    cursor.execute(ENSURE_ALL_PLAYLIST_SQL, (tenant, kind))
                 cursor.execute(CREATE_SONGS_TENANT_INDEX_SQL)
                 cursor.execute(
                     RENAME_NISHAN_USER_SQL,

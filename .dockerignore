@@ -1,0 +1,17 @@
+.git
+.gitignore
+.venv
+venv
+myenv
+__pycache__
+*.pyc
+.env
+downloads
+temp_downloads
+data
+backup
+extension
+*.md
+.DS_Store
+terminals
+agent-transcripts

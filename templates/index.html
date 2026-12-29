@@ -1,207 +1,135 @@
-<!-- templates/index.html -->
-
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
-
     <title>musicEater</title>
-
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script type="module" src="/static/js/app.js"></script>
-
+    {% include "_head.html" %}
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
-
-<body class="bg-zinc-950 text-white min-h-screen overflow-x-hidden">
-
-    <!-- NAVBAR -->
-
-    <nav class="border-b border-zinc-800 bg-zinc-900 sticky top-0 z-50 backdrop-blur">
-
-        <div class="max-w-7xl mx-auto px-3 md:px-5 py-4 flex flex-col gap-3">
-
-            <!-- TOP ROW -->
-            <div class="flex items-center justify-between gap-3">
-
-                <h1 class="text-2xl md:text-3xl font-bold shrink-0">
-                    musicEater
-                </h1>
-
-                <div class="flex items-center gap-3">
-                    <span class="text-zinc-400 text-sm">Logged in as {{ user }}</span>
-                    <a href="{{ url_for('auth.logout') }}" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-xl text-sm font-semibold">Logout</a>
+<body>
+    <header class="top-bar">
+        <div class="top-bar-inner">
+            <div class="brand-row">
+                <div class="brand">
+                    <img class="brand-logo" src="{{ url_for('static', filename='img/icon.png') }}" alt="musicEater">
+                    <div class="brand-text">
+                        <h1 id="libraryTitle">Music</h1>
+                        <p id="statsLine" class="stats-line">Loading library…</p>
+                    </div>
                 </div>
-
+                <div class="toolbar">
+                    <button class="pill-btn" type="button" onclick="toggleQueue()">Queue</button>
+                    <button class="icon-btn" type="button" onclick="toggleSettings(true)" aria-label="Settings">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7zm9.4-3.5c0-.5-.04-.97-.1-1.43l2.11-1.65-2-3.46-2.49 1a8.3 8.3 0 0 0-2.48-1.43l-.38-2.65H10.94l-.38 2.65c-.9.3-1.74.78-2.48 1.43l-2.49-1-2 3.46 2.11 1.65c-.06.46-.1.94-.1 1.43s.04.97.1 1.43L3.59 14.6l2 3.46 2.49-1c.74.65 1.58 1.13 2.48 1.43l.38 2.65h4.12l.38-2.65c.9-.3 1.74-.78 2.48-1.43l2.49 1 2-3.46-2.11-1.65c.06-.46.1-.94.1-1.43z"/></svg>
+                    </button>
+                </div>
             </div>
 
-            <!-- SEARCH -->
-            <input
-                type="text"
-                id="searchInput"
-                placeholder="Search songs..."
-                class="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 outline-none text-sm md:text-base"
-            >
+            <div class="segmented" role="tablist" aria-label="Library">
+                <button type="button" class="segment on" data-kind="audio">Music</button>
+                <button type="button" class="segment" data-kind="video">Videos</button>
+            </div>
 
-            <!-- DOWNLOAD -->
-            <form
-                id="downloadForm"
-                class="flex flex-col md:flex-row gap-3"
-            >
+            <div id="playlistBar" class="playlist-bar" aria-label="Playlists"></div>
 
-                <input
-                    type="text"
-                    id="urlInput"
-                    placeholder="Paste a YouTube or Spotify link"
-                    required
-                    class="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 outline-none text-sm md:text-base"
-                >
+            <input id="searchInput" class="search-field" type="text" placeholder="Search">
 
-                <button
-                    type="submit"
-                    class="bg-blue-600 hover:bg-blue-700 px-5 py-3 rounded-xl font-semibold w-full md:w-auto"
-                >
-                    Import to Library
-                </button>
-
+            <form id="downloadForm" class="import-row">
+                <input id="urlInput" class="field" type="text" placeholder="Paste a YouTube URL" required>
+                <button class="primary-btn" type="submit">Import</button>
             </form>
-            <p id="importStatus" role="status" class="empty:hidden text-sm text-zinc-300"></p>
-
-        </div>
-
-    </nav>
-
-    <!-- DOWNLOAD LOADER -->
-
-    <div
-        id="loader"
-        class="hidden fixed top-4 right-4 left-4 md:left-auto md:w-[320px] bg-zinc-900 border border-zinc-700 px-5 py-4 rounded-2xl shadow-2xl z-50"
-    >
-
-        <div class="flex items-center gap-4">
-
-            <div class="animate-spin rounded-full h-6 w-6 border-4 border-zinc-600 border-t-white shrink-0"></div>
-
-            <div class="min-w-0">
-
-                <h2 class="font-semibold truncate">
-                    Downloading...
-                </h2>
-
-                <p class="text-sm text-zinc-400">
-                    Your songs will appear automatically
-                </p>
-
+            <div class="import-row">
+                <input id="localFileInput" type="file" multiple hidden>
+                <button id="localFileBtn" class="pill-btn file-btn" type="button">Add from Finder</button>
+                <button id="exportAllBtn" class="pill-btn" type="button">Export MP3</button>
             </div>
-
+            <p id="exportStatus" class="stats-line" role="status" aria-live="polite"></p>
+            <a id="exportDownload" class="pill-btn" hidden>Download MP3 ZIP</a>
         </div>
+    </header>
 
+    <div id="importPanel" class="import-panel" aria-live="polite"></div>
+
+    <main class="page">
+        <div id="songs"></div>
+    </main>
+
+    <dialog id="exportDialog" class="export-dialog" aria-labelledby="exportDialogTitle">
+        <form id="exportForm">
+            <div class="brand-row">
+                <h2 id="exportDialogTitle">Export MP3</h2>
+                <button id="exportClose" class="pill-btn" type="button" aria-label="Close export selection">Close</button>
+            </div>
+            <p class="stats-line">Choose music and videos to export as MP3 files.</p>
+            <label class="export-select-all"><input id="exportSelectAll" type="checkbox" disabled> Select all</label>
+            <p id="exportPickerStatus" class="stats-line" role="status"></p>
+            <div id="exportItems" class="export-items"></div>
+            <div class="export-footer">
+                <span id="exportSelectionCount" role="status">0 selected</span>
+                <button id="exportConfirm" class="primary-btn" type="submit" disabled>Export selected</button>
+            </div>
+        </form>
+    </dialog>
+
+    <div id="queuePanel" class="queue-panel">
+        <div class="brand-row">
+            <h2 style="margin:0;">Up Next</h2>
+            <button class="pill-btn" type="button" onclick="toggleQueue()">Done</button>
+        </div>
+        <div class="toolbar" style="margin:12px 0;">
+            <button class="ghost-btn" type="button" onclick="toggleShuffle()">Shuffle</button>
+            <button class="ghost-btn" type="button" onclick="toggleRepeat()">Repeat</button>
+        </div>
+        <div id="queueList"></div>
     </div>
 
-    <!-- SONGS -->
-
-    <section class="max-w-7xl mx-auto px-3 md:px-5 pt-5">
-        <h2 class="mb-3 text-lg font-semibold">Import queue</h2>
-        <div id="downloadQueue" class="space-y-2"></div>
-    </section>
-
-    <div
-        id="songs"
-        class="p-3 md:p-5 space-y-3 pb-52 md:pb-44 max-w-7xl mx-auto"
-    >
-
+    <div id="settingsBackdrop" class="sheet-backdrop" onclick="toggleSettings(false)"></div>
+    <div id="settingsSheet" class="sheet" role="dialog" aria-label="Settings">
+        <h2>Account</h2>
+        <div class="sheet-row">
+            <span>Signed in as</span>
+            <strong>{{ user }}</strong>
+        </div>
+        <div class="sheet-row">
+            <span id="sheetCountLabel">Songs added</span>
+            <span id="sheetSongs">—</span>
+        </div>
+        <div class="sheet-row">
+            <span>Storage used</span>
+            <span id="sheetStorage">—</span>
+        </div>
+        <div class="sheet-row">
+            <span>Dark Mode</span>
+            <button id="themeSwitch" class="switch" type="button" aria-label="Toggle dark mode"></button>
+        </div>
+        <a class="sheet-row" href="{{ url_for('auth.change_password') }}">
+            <span>Change Password</span>
+            <span>›</span>
+        </a>
+        <a class="danger-btn" href="{{ url_for('auth.logout') }}">Sign Out</a>
     </div>
 
-    <!-- QUEUE SIDEBAR -->
-
-    <div id="queuePanel"
-        class="fixed right-0 top-0 h-full w-80 bg-zinc-900 border-l border-zinc-800 p-4 hidden flex flex-col z-40">
-
-        <div class="flex justify-between items-center mb-4">
-
-            <h2 class="font-bold text-lg">Queue</h2>
-
-            <button onclick="toggleQueue()"
-                    class="text-sm text-zinc-400">
-                Close
-            </button>
-
-        </div>
-
-        <div class="flex gap-2 mb-3">
-
-            <button onclick="toggleShuffle()"
-                    class="bg-zinc-800 px-3 py-1 rounded">
-                Shuffle
-            </button>
-
-            <button onclick="toggleRepeat()"
-                    class="bg-zinc-800 px-3 py-1 rounded">
-                Repeat
-            </button>
-
-        </div>
-
-        <div id="queueList"
-            class="flex-1 overflow-auto space-y-2">
-        </div>
-
+    <div id="playlistBackdrop" class="sheet-backdrop" onclick="closePlaylistSheet()"></div>
+    <div id="playlistSheet" class="sheet" role="dialog" aria-label="Playlists">
+        <h2 id="playlistSheetTitle">Add to playlist</h2>
+        <div id="playlistSheetList"></div>
+        <form id="newPlaylistForm" class="sheet-row">
+            <input id="newPlaylistName" class="field" type="text" placeholder="New playlist name" maxlength="80">
+            <button class="pill-btn" type="submit">Create</button>
+        </form>
     </div>
 
-    <!-- QUEUE TOGGLE BUTTON -->
-
-    <button onclick="toggleQueue()"
-            class="fixed right-4 bottom-24 bg-blue-600 px-4 py-2 rounded-xl z-50">
-        Queue
-    </button>
-
-    <!-- PLAYER -->
-
-    <div class="fixed bottom-0 left-0 right-0 bg-zinc-900 border-t border-zinc-800 p-3 md:p-4">
-
-        <div class="max-w-7xl mx-auto">
-
-            <!-- SONG INFO -->
-
-            <div class="flex items-center gap-3 md:gap-4">
-
-                <img
-                    id="playerThumbnail"
-                    src=""
-                    class="w-14 h-14 md:w-16 md:h-16 rounded-xl object-cover bg-zinc-800 shrink-0"
-                >
-
-                <div class="flex-1 min-w-0">
-
-                    <h2
-                        id="playerTitle"
-                        class="font-semibold text-sm md:text-lg truncate"
-                    >
-                        No song selected
-                    </h2>
-
-                    <p
-                        id="playerUploader"
-                        class="text-zinc-400 text-xs md:text-base truncate"
-                    >
-                        -
-                    </p>
-
+    <div class="player audio-mode" id="playerBar">
+        <div class="player-inner">
+            <video id="videoPlayer" class="video-screen" controls playsinline></video>
+            <div class="player-info">
+                <img id="playerThumbnail" src="{{ url_for('static', filename='img/icon.png') }}" alt="">
+                <div class="song-meta">
+                    <h2 id="playerTitle">Not Playing</h2>
+                    <p id="playerUploader">Choose something from your library</p>
                 </div>
-
             </div>
-
-            <!-- AUDIO -->
-
-            <audio
-                id="audioPlayer"
-                controls
-                class="w-full mt-3 md:mt-4 h-10"
-            ></audio>
-
+            <audio id="audioPlayer" controls></audio>
         </div>
-
     </div>
 </body>
 </html>

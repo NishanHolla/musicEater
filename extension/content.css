@@ -1,0 +1,27 @@
+#musiceater-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  flex-wrap: wrap;
+}
+
+.musiceater-btn {
+  border: 0;
+  cursor: pointer;
+  font: 500 13px/1.2 "YouTube Noto", Roboto, Arial, sans-serif;
+  padding: 8px 12px;
+  border-radius: 18px;
+  background: #ff2d55;
+  color: #fff;
+}
+
+.musiceater-btn.secondary {
+  background: rgba(255, 255, 255, 0.12);
+  color: #f1f1f1;
+}
+
+html:not([dark]) .musiceater-btn.secondary {
+  background: #f2f2f2;
+  color: #0f0f0f;
+}
